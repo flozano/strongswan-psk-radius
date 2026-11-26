@@ -1,8 +1,9 @@
 #!/bin/bash
 #
-# Integration test: a gateway container (EL9, EPEL strongSwan with the plugin
-# RPM, FreeRADIUS) and a client container (Alpine strongSwan) on a private
-# network.
+# Integration test: a gateway container (EL9 strongSwan with the plugin RPM,
+# FreeRADIUS) and a client container (Alpine strongSwan) on a private network.
+# The gateway uses the strongswan RPM in out/ if there is one (e.g. the one a
+# STRONGSWAN_SRPM build was made against), and EPEL's otherwise.
 #
 #   1. the client connects with its pre-shared key, gets the virtual IP and DNS
 #      server RADIUS returned, and pings the gateway through the tunnel;
@@ -20,6 +21,7 @@ cd "$(dirname "$0")/.."
 ENGINE=$(command -v podman || command -v docker)
 RPM=$(ls out/strongswan-psk-radius-[0-9]*.rpm 2>/dev/null | head -1)
 [ -n "$RPM" ] || { echo "no RPM in out/, run contrib/build-el9-epel.sh first"; exit 1; }
+STRONGSWAN_RPM=$(ls out/strongswan-[0-9]*.x86_64.rpm 2>/dev/null | head -1)
 
 ID=$$
 NET=psk-radius-test-$ID
@@ -61,9 +63,11 @@ echo "== starting the gateway"
 	docker.io/library/almalinux:9 sleep infinity >/dev/null
 
 "$ENGINE" exec -e PSK="$PSK" -e RADIUS_SECRET="$RADIUS_SECRET" -e GW_IP="$GW_IP" \
-	-e VIP="$VIP" -e DNS="$DNS" -e RPM="/out/$(basename "$RPM")" "$GW" bash -euc '
+	-e VIP="$VIP" -e DNS="$DNS" -e RPM="/out/$(basename "$RPM")" \
+	-e STRONGSWAN_RPM="${STRONGSWAN_RPM:+/out/$(basename "$STRONGSWAN_RPM")}" "$GW" bash -euc '
 	dnf -y -q install epel-release >/dev/null
-	dnf -y -q install "$RPM" freeradius iproute iputils >/dev/null
+	# shellcheck disable=SC2086 # empty when EPEL provides strongswan
+	dnf -y -q install "$RPM" $STRONGSWAN_RPM freeradius iproute iputils >/dev/null
 	rpm -q strongswan strongswan-psk-radius
 
 	# FreeRADIUS: only the example virtual server, with a client for localhost.

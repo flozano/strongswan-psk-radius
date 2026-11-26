@@ -51,7 +51,7 @@ so the several lookups charon makes during one IKE_AUTH send a single request.
 - A RADIUS server that answers `Authorize-Only` requests with
   `Tunnel-Password`. See [FreeRADIUS](#freeradius) below.
 
-Tested with strongSwan 6.0.6 (EPEL 9) and FreeRADIUS 3.0.
+Tested with strongSwan 6.0.6 (EPEL 9), 6.1.0 and FreeRADIUS 3.0.
 
 ## Building
 
@@ -64,6 +64,16 @@ This builds EPEL's strongSwan source package in an AlmaLinux 9 container
 (podman or docker) and writes `out/strongswan-psk-radius-*.rpm`. The package
 requires exactly the strongswan package it was built against. CI builds the
 same RPM, runs the integration test and attaches the RPM to tagged releases.
+
+To build against another strongSwan source package, e.g. a newer strongSwan
+than EPEL's, run `contrib/build-rpm.sh` in an EL9 container with its source
+RPM. With that package's `strongswan` RPM in `out/`, `test/run.sh` tests with
+it instead of EPEL's.
+
+    STRONGSWAN_SRPM=/path/to/strongswan-6.1.0-0.1.el9.src.rpm contrib/build-rpm.sh
+
+[flozano/strongswan](https://github.com/flozano/strongswan) builds strongSwan
+6.1.0 for EL9 that way, with this plugin, in a signed dnf repository.
 
 ### Verifying release packages
 

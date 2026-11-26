@@ -3,14 +3,16 @@
 # Build the plugin RPM. Run inside an EL9 container (AlmaLinux, Rocky, RHEL
 # UBI with EPEL), as the CI does; contrib/build-el9-epel.sh runs it locally.
 #
-# Configures and compiles EPEL's strongSwan source package as EPEL does, then
+# Configures and compiles a strongSwan source package as its spec does, then
 # builds the plugin against that tree and packages it.
 #
 # Usage:
 #     contrib/build-rpm.sh [strongswan version-release]   # e.g. 6.0.6-1.el9
+#     STRONGSWAN_SRPM=/path/to/strongswan-6.1.0-0.1.el9.src.rpm contrib/build-rpm.sh
 #     -> out/*.rpm, out/BUILT_AGAINST
 #
-# Without a version, builds against EPEL's current strongswan package.
+# Without STRONGSWAN_SRPM, builds against EPEL's strongswan package: the given
+# version, or EPEL's current one.
 #
 set -euo pipefail
 
@@ -22,9 +24,14 @@ PLUGIN_VERSION=$(sed -n 's/^Version:[[:space:]]*//p' "$SRC/packaging/$NAME.spec"
 dnf -y -q install epel-release dnf-plugins-core rpm-build gcc make
 dnf config-manager --set-enabled crb
 
+[ -z "${STRONGSWAN_SRPM:-}" ] || STRONGSWAN_SRPM=$(realpath "$STRONGSWAN_SRPM")
 WORK=$(mktemp -d)
 cd "$WORK"
-dnf -y -q download --source --enablerepo=epel-source "strongswan${VERSION:+-$VERSION}"
+if [ -n "${STRONGSWAN_SRPM:-}" ]; then
+	cp "$STRONGSWAN_SRPM" .
+else
+	dnf -y -q download --source --enablerepo=epel-source "strongswan${VERSION:+-$VERSION}"
+fi
 SRPM=$(ls strongswan-*.src.rpm)
 dnf -y -q builddep "./$SRPM"
 rpm -i "./$SRPM"
