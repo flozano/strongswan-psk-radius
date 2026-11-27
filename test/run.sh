@@ -19,9 +19,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ENGINE=$(command -v podman || command -v docker)
-RPM=$(ls out/strongswan-psk-radius-[0-9]*.rpm 2>/dev/null | head -1 || true)
+RPM=$(ls "out/strongswan-psk-radius-"[0-9]*".$(uname -m).rpm" 2>/dev/null | head -1 || true)
 [ -n "$RPM" ] || { echo "no RPM in out/, run contrib/build-el9-epel.sh first"; exit 1; }
-STRONGSWAN_RPM=$(ls out/strongswan-[0-9]*.x86_64.rpm 2>/dev/null | head -1 || true)
+STRONGSWAN_RPM=$(ls "out/strongswan-"[0-9]*".$(uname -m).rpm" 2>/dev/null | head -1 || true)
 
 ID=$$
 NET=psk-radius-test-$ID
